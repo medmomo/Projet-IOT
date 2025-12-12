@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h2>📊 Dashboard Temps Réel</h2>
+<hr>
+
+<!-- Cartes valeurs actuelles -->
+<div class="row mb-4">
+
+    <div class="col-md-6">
+        <div class="card shadow-sm p-4">
+            <h4>🌡️ Température</h4>
+            <h2 id="temp_value" class="text-primary">-- °C</h2>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm p-4">
+            <h4>💧 Humidité</h4>
+            <h2 id="hum_value" class="text-primary">-- %</h2>
+        </div>
+    </div>
+
+</div>
+
+<!-- Graphique combiné -->
+<div class="card shadow-sm p-4 mb-4">
+    <h4>📈 Température & Humidité (Temps Réel)</h4>
+    <canvas id="comboChart" height="100"></canvas>
+</div>
+
+<!-- EXPORT CSV -->
+<div class="text-end">
+    <a href="/export/csv/" class="btn btn-success">
+        📁 Exporter CSV
+    </a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+function loadDashboard() {
+
+    fetch("/api/latest/")
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById("temp_value").innerText = data.temperature + " °C";
+        document.getElementById("hum_value").innerText = data.humidity + " %";
+    });
+
+    fetch("/api/history/?limit=50")
+    .then(r => r.json())
+    .then(data => {
+        const labels = data.map(x => x.timestamp);
+        const temps = data.map(x => x.temperature);
+        const hums  = data.map(x => x.humidity);
+
+        if (window.comboChartObj) window.comboChartObj.destroy();
+
+        window.comboChartObj = new Chart(document.getElementById("comboChart"), {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: "Température (°C)",
+                        data: temps,
+                        borderColor: "red",
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: "Humidité (%)",
+                        data: hums,
+                        borderColor: "blue",
+                        borderWidth: 2,
+                        tension: 0.3
+                    }
+                ]
+            }
+        });
+    });
+}
+
+// Rafraîchir toutes les 5 sec
+loadDashboard();
+setInterval(loadDashboard, 5000);
+
+</script>
+
+{% endblock %}
