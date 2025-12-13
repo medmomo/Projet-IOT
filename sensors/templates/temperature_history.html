@@ -1,96 +1,28 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<h2>🌡 Historique Température</h2>
-<hr>
+<h1>Temperature Analytics</h1>
 
-<form id="filterForm" class="row g-3 mb-4">
-
-    <div class="col-md-3">
-        <label>Date début</label>
-        <input type="date" class="form-control" id="start">
-    </div>
-
-    <div class="col-md-3">
-        <label>Date fin</label>
-        <input type="date" class="form-control" id="end">
-    </div>
-
-    <div class="col-md-3 d-flex align-items-end">
-        <button type="button" id="btnFilter" class="btn btn-primary w-100">
-            Filtrer
-        </button>
-    </div>
-
-    <div class="col-md-3 d-flex align-items-end">
-        <button type="button" id="btnCSV" class="btn btn-success w-100">
-            Export CSV
-        </button>
-    </div>
-
-</form>
-
-<canvas id="chart" height="100"></canvas>
+<div class="glass">
+    <canvas id="tempChart"></canvas>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <script>
-
-function loadChart(start = "", end = "") {
-
-    let url = "/api/history/?sensor=1";
-
-    if (start) url += "&start=" + start;
-    if (end) url += "&end=" + end;
-
-    fetch(url)
-    .then(r => r.json())
-    .then(data => {
-
-        const labels = data.map(x => x.timestamp);
-        const temps = data.map(x => x.temperature);
-
-        if (window.myChart) window.myChart.destroy();
-
-        window.myChart = new Chart(document.getElementById('chart'), {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: "Température (°C)",
-                    data: temps,
-                    borderColor: "red",
-                    borderWidth: 2,
-                    tension: 0.3
-                }]
-            }
-        });
-    });
-}
-
-// 🔥 Charger au démarrage
-loadChart();
-
-// 🔥 Filtrage
-document.getElementById("btnFilter").addEventListener("click", () => {
-    let start = document.getElementById("start").value;
-    let end = document.getElementById("end").value;
-    loadChart(start, end);
+fetch("/api/history/?sensor=1")
+.then(r=>r.json())
+.then(data=>{
+    new Chart(tempChart,{
+        type:"line",
+        data:{
+            labels:data.map(x=>x.timestamp),
+            datasets:[{
+                data:data.map(x=>x.temperature),
+                borderColor:"#f87171"
+            }]
+        }
+    })
 });
-
-// 🔥 Export CSV
-document.getElementById("btnCSV").addEventListener("click", () => {
-    let start = document.getElementById("start").value;
-    let end = document.getElementById("end").value;
-
-    let url = "/export/csv/?sensor=1";
-
-    if (start) url += "&start=" + start;
-    if (end) url += "&end=" + end;
-
-    window.location.href = url;
-});
-
 </script>
 
 {% endblock %}

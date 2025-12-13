@@ -1,14 +1,17 @@
 {% extends 'base.html' %}
 {% block content %}
-<h2>⚠️ Alertes système</h2>
-<hr>
 
-<div class="alert alert-danger">
-    Température > 35°C → Alerte critique envoyée !
+<h1>Active Incidents</h1>
+
+<div class="glass alert-critical" style="margin-bottom:20px;">
+    <h3>🔥 Critical Temperature Breach</h3>
+    <p>Sensor exceeded safe threshold (35°C)</p>
+    <small>Automated mitigation triggered</small>
 </div>
 
-<div class="alert alert-warning">
-    Humidité > 80% → Attention !
+<div class="glass alert-warning">
+    <h3>⚠️ Humidity Warning</h3>
+    <p>Humidity above recommended limit</p>
 </div>
 
 {% endblock %}

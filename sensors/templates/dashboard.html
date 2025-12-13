@@ -1,91 +1,52 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<h2>📊 Dashboard Temps Réel</h2>
-<hr>
+<h1 style="font-size:42px;margin-bottom:30px;">System Overview</h1>
 
-<!-- Cartes valeurs actuelles -->
-<div class="row mb-4">
+<div class="grid">
 
-    <div class="col-md-6">
-        <div class="card shadow-sm p-4">
-            <h4>🌡️ Température</h4>
-            <h2 id="temp_value" class="text-primary">-- °C</h2>
-        </div>
+    <div class="glass">
+        <span class="muted">Temperature</span>
+        <div id="temp_value" class="metric">--°</div>
+        <div class="status">LIVE SENSOR</div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card shadow-sm p-4">
-            <h4>💧 Humidité</h4>
-            <h2 id="hum_value" class="text-primary">-- %</h2>
-        </div>
+    <div class="glass">
+        <span class="muted">Humidity</span>
+        <div id="hum_value" class="metric">--%</div>
+        <div class="status">LIVE SENSOR</div>
     </div>
 
 </div>
 
-<!-- Graphique combiné -->
-<div class="card shadow-sm p-4 mb-4">
-    <h4>📈 Température & Humidité (Temps Réel)</h4>
-    <canvas id="comboChart" height="100"></canvas>
-</div>
-
-<!-- EXPORT CSV -->
-<div class="text-end">
-    <a href="/export/csv/" class="btn btn-success">
-        📁 Exporter CSV
-    </a>
+<div class="glass" style="margin-top:40px;">
+    <h3>Environmental Timeline</h3>
+    <canvas id="chart" height="90"></canvas>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <script>
-function loadDashboard() {
+fetch("/api/latest/")
+.then(r=>r.json())
+.then(d=>{
+    temp_value.innerText = d.temperature + "°";
+    hum_value.innerText = d.humidity + "%";
+});
 
-    fetch("/api/latest/")
-    .then(r => r.json())
-    .then(data => {
-        document.getElementById("temp_value").innerText = data.temperature + " °C";
-        document.getElementById("hum_value").innerText = data.humidity + " %";
-    });
-
-    fetch("/api/history/?limit=50")
-    .then(r => r.json())
-    .then(data => {
-        const labels = data.map(x => x.timestamp);
-        const temps = data.map(x => x.temperature);
-        const hums  = data.map(x => x.humidity);
-
-        if (window.comboChartObj) window.comboChartObj.destroy();
-
-        window.comboChartObj = new Chart(document.getElementById("comboChart"), {
-            type: "line",
-            data: {
-                labels: labels,
-                datasets: [
-                    {
-                        label: "Température (°C)",
-                        data: temps,
-                        borderColor: "red",
-                        borderWidth: 2,
-                        tension: 0.3
-                    },
-                    {
-                        label: "Humidité (%)",
-                        data: hums,
-                        borderColor: "blue",
-                        borderWidth: 2,
-                        tension: 0.3
-                    }
-                ]
-            }
-        });
-    });
-}
-
-// Rafraîchir toutes les 5 sec
-loadDashboard();
-setInterval(loadDashboard, 5000);
-
+fetch("/api/history/?limit=40")
+.then(r=>r.json())
+.then(data=>{
+    new Chart(chart,{
+        type:"line",
+        data:{
+            labels:data.map(x=>x.timestamp),
+            datasets:[
+                {data:data.map(x=>x.temperature), borderColor:"#ef4444"},
+                {data:data.map(x=>x.humidity), borderColor:"#3b82f6"}
+            ]
+        }
+    })
+});
 </script>
 
 {% endblock %}
